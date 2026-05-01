@@ -1,0 +1,13 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno y secrets
+.env
+.env.local
+.env.*.local
+config.js
+
+# Archivos de configuración local
+.DS_Store
+dist/
+build/

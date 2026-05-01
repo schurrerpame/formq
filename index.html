@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="FORMQ — Pon a prueba tu memoria de trabajo. ¿Cuántas formas puede retener tu cerebro?">
+  <meta name="robots" content="index, follow">
+  <meta property="og:title"       content="FORMQ">
+  <meta property="og:description" content="El test de memoria de trabajo más preciso. Gratis. Sin registro.">
+  <meta property="og:type"        content="website">
+  <meta property="og:url"         content="https://formq.app/trace">
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>FORMQ</title>
+  <link rel="stylesheet" href="../assets/css/main.css">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+</head>
+<body>
+
+<div id="fq-cursor"></div>
+<div id="toast-container"></div>
+
+<!-- ══ HOME ══ -->
+<div id="screen-home" class="screen active">
+  <div class="grid-bg"></div>
+  <a href="../" class="back-btn">← formq</a>
+
+  <!-- FORMQ logo -->
+  <div class="home-logo" style="margin-bottom:.4rem">
+    <span class="home-logo-text">FORM</span>
+    <span class="home-logo-q">
+      <svg viewBox="0 0 108 122" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="54" cy="52" r="50" fill="#dedad0"/>
+        <polygon points="54,16 88,52 54,88 20,52" fill="#06060a"/>
+        <rect x="72" y="82" width="36" height="18" fill="#dedad0"/>
+        <rect x="100" y="78" width="8" height="8" fill="#dedad0"/>
+      </svg>
+    </span>
+  </div>
+
+  <!-- Game name -->
+  <p style="font-family:'DM Mono',monospace;font-size:.62rem;letter-spacing:.28em;
+    text-transform:uppercase;color:var(--paper3);margin-bottom:2.5rem">
+    FORMQ — memory test
+  </p>
+
+  <!-- Difficulty -->
+  <div class="diff-row">
+    <button class="diff-btn" data-diff="easy">Easy</button>
+    <button class="diff-btn active" data-diff="normal">Normal</button>
+    <button class="diff-btn" data-diff="hard">Brutal</button>
+  </div>
+
+  <!-- CTA -->
+  <div class="btn-row" style="max-width:260px">
+    <button class="btn btn-primary btn-lg btn-full" id="btn-solo">Jugar →</button>
+  </div>
+
+  <div class="divider" style="margin-top:2.5rem"></div>
+
+  <div class="t-label" style="margin-bottom:1rem">Hoy · Top 5</div>
+  <div class="lb-table" id="home-lb">
+    <div style="font-size:.72rem;color:var(--mid);padding:.5rem 0" class="loading-dots">Cargando</div>
+  </div>
+
+  <p class="game-footer-mark">FORMQ · formq.app</p>
+</div>
+
+<!-- ══ GAME ══ -->
+<div id="screen-game" class="screen">
+  <div class="grid-bg"></div>
+  <div class="game-wrap">
+    <div class="game-header">
+      <div class="stat">
+        <span class="stat-val" id="stat-level">—</span>
+        <span class="stat-label">Nivel</span>
+      </div>
+      <div class="seq-dots" id="seq-dots"></div>
+      <div class="stat">
+        <span class="stat-val" id="stat-best">—</span>
+        <span class="stat-label">Mejor</span>
+      </div>
+    </div>
+
+    <div class="status-line" id="status-text">observa la secuencia</div>
+    <div class="symbol-grid" id="symbol-grid"></div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-bar"></div>
+    </div>
+    <div class="progress-text" id="progress-text"></div>
+  </div>
+</div>
+
+<!-- ══ RESULT ══ -->
+<div id="screen-result" class="screen">
+  <div class="grid-bg"></div>
+
+  <div class="t-label" style="margin-bottom:.25rem">Tu memoria de trabajo</div>
+  <div class="result-score" id="result-score">0</div>
+  <p class="result-desc" id="result-desc"></p>
+
+  <div class="science-card">
+    <div class="t-label" style="margin-bottom:.75rem">Neurociencia</div>
+    <p id="science-text"></p>
+  </div>
+
+  <div class="t-label" style="margin-bottom:.75rem">Ranking hoy</div>
+  <div class="lb-table" id="result-lb"></div>
+
+  <div class="btn-row" style="max-width:300px;margin-top:1.5rem">
+    <button class="btn btn-primary" id="btn-retry" style="flex:1">De nuevo</button>
+    <button class="btn" id="btn-home-from-result" style="flex:1">Inicio</button>
+  </div>
+
+  <p class="game-footer-mark" style="margin-top:1.5rem">FORMQ · formq.app</p>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/security.js"></script>
+<script src="../assets/js/db.js"></script>
+<script src="../assets/js/game.js"></script>
+<script>
+
+// ── CURSOR
+const cursor = document.getElementById('fq-cursor');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top  = e.clientY + 'px';
+});
+document.querySelectorAll('button,a,input').forEach(el => {
+  el.addEventListener('mouseenter', () => cursor.classList.add('cursor-large'));
+  el.addEventListener('mouseleave', () => cursor.classList.remove('cursor-large'));
+});
+
+// ── TOAST
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type === 'error' ? ' error' : '');
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ── SCREENS
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ── DIFFICULTY
+let difficulty = 'normal';
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    difficulty = btn.dataset.diff;
+  });
+});
+
+// ── BUILD GRID
+function buildGrid() {
+  const grid = document.getElementById('symbol-grid');
+  grid.innerHTML = '';
+  Game.SYMBOLS.forEach(sym => {
+    const btn = document.createElement('button');
+    btn.className  = 'sym-btn watching';
+    btn.dataset.id = sym.id;
+    btn.setAttribute('aria-label', sym.name);
+    btn.innerHTML  = sym.svg;
+    btn.addEventListener('click', () => { if (Game.isInput()) Game.input(sym.id); });
+    grid.appendChild(btn);
+  });
+}
+
+const getSymBtn  = id => document.querySelector(`.sym-btn[data-id="${id}"]`);
+const setWatching = on => document.querySelectorAll('.sym-btn').forEach(b => b.classList.toggle('watching', on));
+
+function flashSymbol(id) {
+  const [flashMs] = FORMQ_CONFIG.GAME.SPEED[difficulty];
+  const btn = getSymBtn(id);
+  if (!btn) return;
+  btn.classList.add('flash');
+  setTimeout(() => btn.classList.remove('flash'), flashMs);
+}
+function updateDots(total) {
+  const c = document.getElementById('seq-dots');
+  c.innerHTML = '';
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'seq-dot' + (i === total - 1 ? ' active' : ' done');
+    c.appendChild(d);
+  }
+}
+function setProgress(done, total) {
+  document.getElementById('progress-bar').style.width = total ? (done/total*100)+'%' : '0%';
+  document.getElementById('progress-text').textContent = total ? done+' / '+total : '';
+}
+function setStatus(msg, bright = false) {
+  const el = document.getElementById('status-text');
+  el.textContent = msg;
+  el.classList.toggle('bright', bright);
+}
+function updateStats() {
+  const s = Game.getState();
+  document.getElementById('stat-level').textContent = s.level || '—';
+  document.getElementById('stat-best').textContent  = s.bestScore || '—';
+}
+
+// ── GAME CALLBACKS
+Game.on('onPhaseChange', phase => {
+  if (phase === 'watching') { setWatching(true);  setStatus('observa la secuencia'); setProgress(0,0); }
+  if (phase === 'input')    { setWatching(false); setStatus('reproduce la secuencia', true); }
+});
+Game.on('onSequenceStep',  id  => flashSymbol(id));
+Game.on('onSequenceEnd',   ()  => { const s = Game.getState(); setProgress(0, s.sequence.length); updateDots(s.sequence.length); });
+Game.on('onLevelComplete', lvl => { setStatus('¡correcto!', true); updateStats(); updateDots(lvl+1); });
+Game.on('onInputCorrect', (id, p) => {
+  const btn = getSymBtn(id);
+  if (btn) { btn.classList.add('correct'); setTimeout(() => btn.classList.remove('correct'), 320); }
+  setProgress(p.done, p.total);
+});
+Game.on('onInputWrong', id => {
+  const btn = getSymBtn(id);
+  if (btn) btn.classList.add('wrong');
+  setWatching(true); setStatus('fin del juego'); setProgress(0,0);
+});
+Game.on('onGameOver',    (score, ms) => showResult(score, ms));
+Game.on('onBestUpdated', best => toast('¡Nuevo récord: ' + best + '!'));
+
+// ── START
+function startSolo() {
+  buildGrid(); updateStats();
+  showScreen('screen-game');
+  Game.start(difficulty);
+}
+document.getElementById('btn-solo').addEventListener('click', startSolo);
+document.getElementById('btn-retry').addEventListener('click', startSolo);
+document.getElementById('btn-home-from-result').addEventListener('click', () => {
+  showScreen('screen-home'); loadLB('home-lb');
+});
+
+// ── RESULT
+let _submitted = false;
+async function showResult(score, ms) {
+  document.getElementById('result-score').textContent = score;
+  document.getElementById('result-desc').innerHTML    = buildDesc(score);
+  document.getElementById('science-text').innerHTML   = buildScience(score);
+  showScreen('screen-result');
+  loadLB('result-lb');
+  if (!_submitted && score > 0) {
+    _submitted = true;
+    setTimeout(() => askAndSave(score, ms), 400);
+  }
+}
+async function askAndSave(score, ms) {
+  const raw = prompt(`Puntuación: ${score}\n\n¿Con qué nombre aparecer en el ranking?\n(vacío = no guardar)`, '');
+  _submitted = false;
+  if (!raw || !raw.trim()) return;
+  const check = Security.validateName(raw);
+  if (!check.valid) { toast(check.error, 'error'); return; }
+  try {
+    await DB.submitScore(check.value, score, difficulty, ms);
+    toast('¡Guardado!'); loadLB('result-lb'); loadLB('home-lb');
+  } catch (err) { toast(err.message, 'error'); }
+}
+
+function buildDesc(n) {
+  if (n === 0) return 'Fallaste en la primera ronda. Intenta de nuevo.';
+  if (n <= 3)  return `Retuviste <strong>${n} formas</strong>. Límite inferior — el cerebro es entrenable.`;
+  if (n <= 5)  return `Retuviste <strong>${n} formas</strong>. Cerca de la media. Exactamente lo que predijo Miller.`;
+  if (n <= 7)  return `Retuviste <strong>${n} formas</strong>. Por encima de la media. Tu córtex prefrontal trabaja bien.`;
+  if (n <= 9)  return `Retuviste <strong>${n} formas</strong>. Memoria de trabajo excepcional.`;
+  return `Retuviste <strong>${n} formas</strong>. Resultado extraordinario.`;
+}
+function buildScience(n) {
+  const r = n >= 7 ? 'por encima del rango' : n >= 4 ? 'dentro del rango esperado' : 'por debajo del rango';
+  return `Miller (1956): límite <strong>7 ± 2 elementos</strong>. Cowan (2001): <strong>4 chunks</strong> sin agrupación. Tu resultado <strong>${n}</strong> está ${r}.`;
+}
+
+// ── LEADERBOARD
+async function loadLB(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  try {
+    const rows = await DB.getLeaderboard(difficulty, 10);
+    if (!rows.length) { el.innerHTML = `<div style="font-size:.72rem;color:var(--mid);padding:.5rem 0">Sin scores hoy. ¡Sé el primero!</div>`; return; }
+    const max = id === 'home-lb' ? 5 : 10;
+    el.innerHTML = rows.slice(0, max).map((r, i) => `
+      <div class="lb-row">
+        <span class="lb-rank">${i+1}</span>
+        <span class="lb-name">${Security.sanitizeString(r.player_name)}</span>
+        <span class="lb-score">${r.score}</span>
+      </div>`).join('');
+  } catch { el.innerHTML = ''; }
+}
+
+// ── INIT
+DB.init(); buildGrid(); loadLB('home-lb');
+</script>
+</body>
+</html>
